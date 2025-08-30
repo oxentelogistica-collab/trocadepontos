@@ -50,18 +50,6 @@ export default function ProductCard({ product, onExchange }: ProductCardProps) {
           </div>
         </div>
         
-        <div className="mb-4">
-          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-            <div className="flex items-center space-x-2">
-              <i className="fas fa-box text-gray-600"></i>
-              <span className="text-sm font-medium text-gray-700">Quantidade</span>
-            </div>
-            <span className="text-lg font-bold text-gray-700" data-testid={`text-quantity-${product.id}`}>
-              {product.quantity}
-            </span>
-          </div>
-        </div>
-        
         {product.quantity > 0 ? (
           <Button 
             className="w-full"
