@@ -375,12 +375,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/products/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const updates = req.body;
+      const updates = insertProductSchema.partial().parse(req.body);
       
       const product = await storage.updateProduct(id, updates);
       res.json(product);
     } catch (error) {
-      res.status(500).json({ message: "Erro ao atualizar produto" });
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Dados inválidos", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Erro ao atualizar produto" });
+      }
     }
   });
 

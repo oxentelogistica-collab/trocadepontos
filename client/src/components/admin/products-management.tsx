@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import EditProductModal from "@/components/modals/edit-product-modal";
 import type { Product } from "@shared/schema";
 
 interface ProductsManagementProps {
@@ -11,6 +13,8 @@ interface ProductsManagementProps {
 export default function ProductsManagement({ onAddProduct }: ProductsManagementProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [editProduct, setEditProduct] = useState<Product | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -44,6 +48,11 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
     if (confirm("Tem certeza que deseja excluir este produto?")) {
       deleteMutation.mutate(productId);
     }
+  };
+
+  const handleEdit = (product: Product) => {
+    setEditProduct(product);
+    setIsEditModalOpen(true);
   };
 
   return (
@@ -134,6 +143,12 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
                       {product.goldPointsCost.toLocaleString()} pts
                     </span>
                   </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Quantidade:</span>
+                    <span className="font-medium text-gray-600" data-testid={`text-quantity-${product.id}`}>
+                      {product.quantity}
+                    </span>
+                  </div>
                 </div>
                 
                 <div className="flex items-center justify-between">
@@ -150,6 +165,7 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
                       size="sm"
                       className="text-primary hover:bg-primary/10"
                       title="Editar"
+                      onClick={() => handleEdit(product)}
                       data-testid={`button-edit-${product.id}`}
                     >
                       <i className="fas fa-edit"></i>
@@ -172,6 +188,15 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
           ))}
         </div>
       )}
+      
+      <EditProductModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditProduct(null);
+        }}
+        product={editProduct}
+      />
     </div>
   );
 }
