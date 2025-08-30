@@ -10,7 +10,7 @@ import type { Product } from "@shared/schema";
 export default function TransactionHistory() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState("all");
 
   const { data: transactions = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/transactions"],
@@ -21,7 +21,7 @@ export default function TransactionHistory() {
   });
 
   const filteredTransactions = transactions.filter((transaction: any) => {
-    if (selectedProduct && transaction.product.id !== selectedProduct) return false;
+    if (selectedProduct && selectedProduct !== "all" && transaction.product.id !== selectedProduct) return false;
     if (dateFrom && new Date(transaction.createdAt) < new Date(dateFrom)) return false;
     if (dateTo && new Date(transaction.createdAt) > new Date(dateTo)) return false;
     return true;
@@ -71,7 +71,7 @@ export default function TransactionHistory() {
                   <SelectValue placeholder="Todos os produtos" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Todos os produtos</SelectItem>
+                  <SelectItem value="all">Todos os produtos</SelectItem>
                   {products.map((product: any) => (
                     <SelectItem key={product.id} value={product.id}>
                       {product.name}
