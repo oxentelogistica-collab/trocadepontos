@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import type { Deliverer } from "@shared/schema";
+import EditDelivererModal from "@/components/modals/edit-deliverer-modal";
 
 interface DeliverersManagementProps {
   onAddGoldPoints: () => void;
@@ -18,6 +19,7 @@ export default function DeliverersManagement({ onAddGoldPoints, onAddCommonPoint
   const [searchTerm, setSearchTerm] = useState("");
   const [showManualForm, setShowManualForm] = useState(false);
   const [manualForm, setManualForm] = useState({ name: "", cpf: "" });
+  const [editingDeliverer, setEditingDeliverer] = useState<Deliverer | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -272,18 +274,19 @@ export default function DeliverersManagement({ onAddGoldPoints, onAddCommonPoint
                   <th className="text-left py-3 px-6 text-muted-foreground font-medium">Pontos Comuns</th>
                   <th className="text-left py-3 px-6 text-muted-foreground font-medium">Pontos Gold</th>
                   <th className="text-left py-3 px-6 text-muted-foreground font-medium">Última Atualização</th>
+                  <th className="text-left py-3 px-6 text-muted-foreground font-medium">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center">
+                    <td colSpan={6} className="py-8 text-center">
                       <div className="animate-pulse">Carregando entregadores...</div>
                     </td>
                   </tr>
                 ) : filteredDeliverers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="py-8 text-center text-muted-foreground">
                       {searchTerm ? "Nenhum entregador encontrado" : "Nenhum entregador cadastrado"}
                     </td>
                   </tr>
@@ -311,6 +314,17 @@ export default function DeliverersManagement({ onAddGoldPoints, onAddCommonPoint
                       <td className="py-4 px-6 text-muted-foreground" data-testid={`text-last-update-${deliverer.id}`}>
                         {new Date(deliverer.updatedAt).toLocaleDateString()}
                       </td>
+                      <td className="py-4 px-6">
+                        <Button
+                          onClick={() => setEditingDeliverer(deliverer)}
+                          variant="outline"
+                          size="sm"
+                          data-testid={`button-edit-${deliverer.id}`}
+                        >
+                          <i className="fas fa-edit mr-1"></i>
+                          Editar
+                        </Button>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -319,6 +333,12 @@ export default function DeliverersManagement({ onAddGoldPoints, onAddCommonPoint
           </div>
         </CardContent>
       </Card>
+      
+      <EditDelivererModal
+        isOpen={!!editingDeliverer}
+        onClose={() => setEditingDeliverer(null)}
+        deliverer={editingDeliverer}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { insertDelivererSchema, insertProductSchema, insertTransactionSchema } f
 import { z } from "zod";
 import * as XLSX from "xlsx";
 import { readFileSync } from "fs";
+import { formatCpf } from "@shared/utils";
 
 const upload = multer({ dest: "uploads/" });
 
@@ -137,8 +138,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             continue;
           }
 
+          // Format CPF to standard pattern XXX.XXX.XXX-XX
+          const formattedCpf = formatCpf(cpf);
+          
           // Check if deliverer already exists
-          const existing = await storage.getDelivererByCpf(cpf);
+          const existing = await storage.getDelivererByCpf(formattedCpf);
           
           if (existing) {
             // Update existing deliverer
@@ -147,7 +151,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Create new deliverer
             await storage.createDeliverer({
               name,
-              cpf,
+              cpf: formattedCpf,
               commonPoints: 0,
               goldPoints: 0,
             });
@@ -179,6 +183,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Deliverers upload error:", error);
       res.status(500).json({ message: "Erro ao processar arquivo", error: error.message });
+    }
+  });
+
+  app.put("/api/deliverers/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { name, cpf } = req.body;
+
+      if (!name || !cpf) {
+        res.status(400).json({ message: "Nome e CPF são obrigatórios" });
+        return;
+      }
+
+      // Format CPF to standard pattern
+      const formattedCpf = formatCpf(cpf);
+
+      // Check if CPF already exists for another deliverer
+      const existing = await storage.getDelivererByCpf(formattedCpf);
+      if (existing && existing.id !== id) {
+        res.status(400).json({ message: "CPF já está em uso por outro entregador" });
+        return;
+      }
+
+      const updatedDeliverer = await storage.updateDeliverer(id, { 
+        name, 
+        cpf: formattedCpf 
+      });
+
+      if (!updatedDeliverer) {
+        res.status(404).json({ message: "Entregador não encontrado" });
+        return;
+      }
+
+      res.json(updatedDeliverer);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao atualizar entregador" });
     }
   });
 
