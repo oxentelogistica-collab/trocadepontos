@@ -456,6 +456,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get deliverer transactions
+  app.get("/api/deliverers/:id/transactions", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const delivererTransactions = await storage.getTransactionsByDeliverer(id);
+      res.json(delivererTransactions);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar histórico do entregador" });
+    }
+  });
+
   // Upload history
   app.get("/api/upload-history", async (req, res) => {
     try {
