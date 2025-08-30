@@ -72,6 +72,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/deliverers", async (req, res) => {
+    try {
+      const validatedData = insertDelivererSchema.parse(req.body);
+      
+      // Check if deliverer already exists
+      const existing = await storage.getDelivererByCpf(validatedData.cpf);
+      if (existing) {
+        res.status(400).json({ message: "Entregador com este CPF já existe" });
+        return;
+      }
+
+      const deliverer = await storage.createDeliverer({
+        ...validatedData,
+        commonPoints: 0,
+        goldPoints: 0,
+      });
+      
+      res.json(deliverer);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ 
+          message: "Dados inválidos", 
+          errors: error.errors 
+        });
+      } else {
+        res.status(500).json({ message: "Erro ao criar entregador" });
+      }
+    }
+  });
+
   app.post("/api/deliverers/upload", upload.single("file"), async (req, res) => {
     try {
       console.log("Upload request received", req.file);
@@ -99,7 +129,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const row of data as any[]) {
         try {
           const name = row.Nome || row.name;
-          const cpf = row.CPF || row.cpf;
+          const cpf = row.CPF || row.cpf || row.Cpf;
 
           if (!name || !cpf) {
             errorCount++;

@@ -2,8 +2,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import type { Deliverer } from "@shared/schema";
 
@@ -14,6 +15,8 @@ interface DeliverersManagementProps {
 export default function DeliverersManagement({ onAddGoldPoints }: DeliverersManagementProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [showManualForm, setShowManualForm] = useState(false);
+  const [manualForm, setManualForm] = useState({ name: "", cpf: "" });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -50,6 +53,30 @@ export default function DeliverersManagement({ onAddGoldPoints }: DeliverersMana
     },
   });
 
+  const createMutation = useMutation({
+    mutationFn: async (delivererData: { name: string; cpf: string }) => {
+      const response = await apiRequest("POST", "/api/deliverers", delivererData);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Entregador cadastrado",
+        description: "Entregador criado com sucesso",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/deliverers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/statistics"] });
+      setManualForm({ name: "", cpf: "" });
+      setShowManualForm(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro ao cadastrar",
+        description: error.message || "Falha ao criar entregador",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -61,6 +88,17 @@ export default function DeliverersManagement({ onAddGoldPoints }: DeliverersMana
     if (selectedFile) {
       uploadMutation.mutate(selectedFile);
     }
+  };
+
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (manualForm.name.trim() && manualForm.cpf.trim()) {
+      createMutation.mutate(manualForm);
+    }
+  };
+
+  const handleManualFormChange = (field: string, value: string) => {
+    setManualForm(prev => ({ ...prev, [field]: value }));
   };
 
   const filteredDeliverers = deliverers.filter((deliverer: Deliverer) =>
@@ -129,6 +167,74 @@ export default function DeliverersManagement({ onAddGoldPoints }: DeliverersMana
               )}
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Manual Registration */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-foreground">Cadastro Manual</h3>
+            <Button 
+              onClick={() => setShowManualForm(!showManualForm)}
+              variant="outline"
+              data-testid="button-toggle-manual-form"
+            >
+              <i className="fas fa-user-plus mr-2"></i>
+              {showManualForm ? "Cancelar" : "Novo Entregador"}
+            </Button>
+          </div>
+          
+          {showManualForm && (
+            <form onSubmit={handleManualSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="manual-name">Nome</Label>
+                  <Input
+                    id="manual-name"
+                    type="text"
+                    placeholder="Nome do entregador"
+                    value={manualForm.name}
+                    onChange={(e) => handleManualFormChange("name", e.target.value)}
+                    required
+                    data-testid="input-manual-name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="manual-cpf">CPF</Label>
+                  <Input
+                    id="manual-cpf"
+                    type="text"
+                    placeholder="000.000.000-00"
+                    value={manualForm.cpf}
+                    onChange={(e) => handleManualFormChange("cpf", e.target.value)}
+                    required
+                    data-testid="input-manual-cpf"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button 
+                  type="submit"
+                  disabled={createMutation.isPending || !manualForm.name.trim() || !manualForm.cpf.trim()}
+                  data-testid="button-submit-manual"
+                >
+                  {createMutation.isPending ? "Cadastrando..." : "Cadastrar Entregador"}
+                </Button>
+                <Button 
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setManualForm({ name: "", cpf: "" });
+                    setShowManualForm(false);
+                  }}
+                  data-testid="button-cancel-manual"
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </form>
+          )}
         </CardContent>
       </Card>
 
