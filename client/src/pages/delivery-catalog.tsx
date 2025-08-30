@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import ProductCard from "@/components/delivery/product-card";
@@ -13,6 +13,8 @@ export default function DeliveryCatalog() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [loggedInDeliverer, setLoggedInDeliverer] = useState<any>(null);
   const [showHistory, setShowHistory] = useState(false);
+  
+  const queryClient = useQueryClient();
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products/active"],
@@ -283,6 +285,14 @@ export default function DeliveryCatalog() {
                 if (data.success) {
                   setLoggedInDeliverer(data.deliverer);
                 }
+              });
+              
+              // Invalidate transactions cache to refresh history
+              queryClient.invalidateQueries({ 
+                queryKey: ["/api/deliverers", loggedInDeliverer.id, "transactions"] 
+              });
+              queryClient.invalidateQueries({ 
+                queryKey: ["/api/products/active"] 
               });
             }
           }}

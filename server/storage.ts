@@ -27,7 +27,7 @@ export interface IStorage {
 
   // Transactions
   getTransactions(): Promise<(Transaction & { deliverer: Deliverer; product: Product })[]>;
-  getTransactionsByDeliverer(delivererId: string): Promise<Transaction[]>;
+  getTransactionsByDeliverer(delivererId: string): Promise<(Transaction & { product: Product })[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
 
   // Upload History
@@ -170,10 +170,20 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(transactions.createdAt));
   }
 
-  async getTransactionsByDeliverer(delivererId: string): Promise<Transaction[]> {
+  async getTransactionsByDeliverer(delivererId: string): Promise<(Transaction & { product: Product })[]> {
     return await db
-      .select()
+      .select({
+        id: transactions.id,
+        delivererId: transactions.delivererId,
+        productId: transactions.productId,
+        pointType: transactions.pointType,
+        pointsUsed: transactions.pointsUsed,
+        status: transactions.status,
+        createdAt: transactions.createdAt,
+        product: products,
+      })
       .from(transactions)
+      .innerJoin(products, eq(transactions.productId, products.id))
       .where(eq(transactions.delivererId, delivererId))
       .orderBy(desc(transactions.createdAt));
   }
