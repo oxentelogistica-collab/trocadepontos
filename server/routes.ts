@@ -1,0 +1,364 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import multer from "multer";
+import * as XLSX from "xlsx";
+import bcrypt from "bcrypt";
+import { insertDelivererSchema, insertProductSchema, insertTransactionSchema } from "@shared/schema";
+import { z } from "zod";
+
+const upload = multer({ dest: "uploads/" });
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Admin authentication
+  app.post("/api/auth/admin/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (username === "vsilva27" && password === "Vs85023653") {
+        res.json({ success: true, user: { username: "vsilva27", role: "admin" } });
+      } else {
+        res.status(401).json({ message: "Credenciais inválidas" });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Erro interno do servidor" });
+    }
+  });
+
+  // Deliverer authentication
+  app.post("/api/auth/deliverer/login", async (req, res) => {
+    try {
+      const { cpf } = req.body;
+      const deliverer = await storage.getDelivererByCpf(cpf);
+      
+      if (!deliverer) {
+        res.status(404).json({ message: "CPF não encontrado no sistema" });
+        return;
+      }
+
+      res.json({ 
+        success: true, 
+        deliverer: {
+          id: deliverer.id,
+          name: deliverer.name,
+          cpf: deliverer.cpf,
+          commonPoints: deliverer.commonPoints,
+          goldPoints: deliverer.goldPoints,
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Erro interno do servidor" });
+    }
+  });
+
+  // Get statistics
+  app.get("/api/statistics", async (req, res) => {
+    try {
+      const stats = await storage.getStatistics();
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar estatísticas" });
+    }
+  });
+
+  // Deliverers routes
+  app.get("/api/deliverers", async (req, res) => {
+    try {
+      const deliverersList = await storage.getDeliverers();
+      res.json(deliverersList);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar entregadores" });
+    }
+  });
+
+  app.post("/api/deliverers/upload", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ message: "Nenhum arquivo enviado" });
+        return;
+      }
+
+      const workbook = XLSX.readFile(req.file.path);
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(worksheet);
+
+      let processedCount = 0;
+      let errorCount = 0;
+      const errors: string[] = [];
+
+      for (const row of data as any[]) {
+        try {
+          const name = row.Nome || row.name;
+          const cpf = row.CPF || row.cpf;
+
+          if (!name || !cpf) {
+            errorCount++;
+            errors.push(`Linha com dados incompletos: Nome=${name}, CPF=${cpf}`);
+            continue;
+          }
+
+          // Check if deliverer already exists
+          const existing = await storage.getDelivererByCpf(cpf);
+          
+          if (existing) {
+            // Update existing deliverer
+            await storage.updateDeliverer(existing.id, { name });
+          } else {
+            // Create new deliverer
+            await storage.createDeliverer({
+              name,
+              cpf,
+              commonPoints: 0,
+              goldPoints: 0,
+            });
+          }
+
+          processedCount++;
+        } catch (error) {
+          errorCount++;
+          errors.push(`Erro ao processar: ${error}`);
+        }
+      }
+
+      // Save upload history
+      await storage.createUploadHistory({
+        fileName: req.file.originalname,
+        uploadType: "deliverers",
+        processedCount,
+        errorCount,
+        status: errorCount > 0 ? "completed" : "completed",
+      });
+
+      res.json({
+        success: true,
+        message: `Upload concluído: ${processedCount} processados, ${errorCount} erros`,
+        processedCount,
+        errorCount,
+        errors,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao processar arquivo" });
+    }
+  });
+
+  app.post("/api/deliverers/:id/gold-points", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { points } = req.body;
+
+      const deliverer = await storage.getDelivererById(id);
+      if (!deliverer) {
+        res.status(404).json({ message: "Entregador não encontrado" });
+        return;
+      }
+
+      const updatedDeliverer = await storage.updateDelivererPoints(
+        id,
+        deliverer.commonPoints,
+        deliverer.goldPoints + points
+      );
+
+      res.json(updatedDeliverer);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao adicionar pontos gold" });
+    }
+  });
+
+  // Points upload
+  app.post("/api/points/upload", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        res.status(400).json({ message: "Nenhum arquivo enviado" });
+        return;
+      }
+
+      const workbook = XLSX.readFile(req.file.path);
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(worksheet);
+
+      let processedCount = 0;
+      let errorCount = 0;
+      const errors: string[] = [];
+
+      for (const row of data as any[]) {
+        try {
+          const name = row.Nome || row.name;
+          const points = parseInt(row.Pontos || row.points || "0");
+
+          if (!name || isNaN(points)) {
+            errorCount++;
+            errors.push(`Linha com dados inválidos: Nome=${name}, Pontos=${points}`);
+            continue;
+          }
+
+          const deliverer = await storage.getDelivererByName(name);
+          
+          if (!deliverer) {
+            errorCount++;
+            errors.push(`Entregador não encontrado: ${name}`);
+            continue;
+          }
+
+          await storage.updateDelivererPoints(
+            deliverer.id,
+            deliverer.commonPoints + points,
+            deliverer.goldPoints
+          );
+
+          processedCount++;
+        } catch (error) {
+          errorCount++;
+          errors.push(`Erro ao processar: ${error}`);
+        }
+      }
+
+      await storage.createUploadHistory({
+        fileName: req.file.originalname,
+        uploadType: "points",
+        processedCount,
+        errorCount,
+        status: "completed",
+      });
+
+      res.json({
+        success: true,
+        message: `Upload concluído: ${processedCount} processados, ${errorCount} erros`,
+        processedCount,
+        errorCount,
+        errors,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao processar arquivo" });
+    }
+  });
+
+  // Products routes
+  app.get("/api/products", async (req, res) => {
+    try {
+      const products = await storage.getProducts();
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar produtos" });
+    }
+  });
+
+  app.get("/api/products/active", async (req, res) => {
+    try {
+      const products = await storage.getActiveProducts();
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar produtos ativos" });
+    }
+  });
+
+  app.post("/api/products", async (req, res) => {
+    try {
+      const productData = insertProductSchema.parse(req.body);
+      const product = await storage.createProduct(productData);
+      res.json(product);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Dados inválidos", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Erro ao criar produto" });
+      }
+    }
+  });
+
+  app.put("/api/products/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      const product = await storage.updateProduct(id, updates);
+      res.json(product);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao atualizar produto" });
+    }
+  });
+
+  app.delete("/api/products/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteProduct(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao excluir produto" });
+    }
+  });
+
+  // Transactions routes
+  app.get("/api/transactions", async (req, res) => {
+    try {
+      const transactionsList = await storage.getTransactions();
+      res.json(transactionsList);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar transações" });
+    }
+  });
+
+  app.post("/api/transactions", async (req, res) => {
+    try {
+      const { delivererId, productId, pointType } = req.body;
+
+      // Get deliverer and product
+      const deliverer = await storage.getDelivererById(delivererId);
+      const product = await storage.getProductById(productId);
+
+      if (!deliverer || !product) {
+        res.status(404).json({ message: "Entregador ou produto não encontrado" });
+        return;
+      }
+
+      // Check if deliverer has sufficient points
+      const pointsCost = pointType === "gold" ? product.goldPointsCost : product.commonPointsCost;
+      const currentPoints = pointType === "gold" ? deliverer.goldPoints : deliverer.commonPoints;
+
+      if (currentPoints < pointsCost) {
+        res.status(400).json({ message: "Saldo insuficiente para realizar esta troca" });
+        return;
+      }
+
+      // Create transaction
+      const transaction = await storage.createTransaction({
+        delivererId,
+        productId,
+        pointType: pointType as "common" | "gold",
+        pointsUsed: pointsCost,
+        status: "completed",
+      });
+
+      // Update deliverer points
+      if (pointType === "gold") {
+        await storage.updateDelivererPoints(
+          delivererId,
+          deliverer.commonPoints,
+          deliverer.goldPoints - pointsCost
+        );
+      } else {
+        await storage.updateDelivererPoints(
+          delivererId,
+          deliverer.commonPoints - pointsCost,
+          deliverer.goldPoints
+        );
+      }
+
+      res.json({ success: true, transaction });
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao processar transação" });
+    }
+  });
+
+  // Upload history
+  app.get("/api/upload-history", async (req, res) => {
+    try {
+      const history = await storage.getUploadHistory();
+      res.json(history);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao buscar histórico de uploads" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
