@@ -10,9 +10,10 @@ import type { Deliverer } from "@shared/schema";
 
 interface DeliverersManagementProps {
   onAddGoldPoints: () => void;
+  onAddCommonPoints: () => void;
 }
 
-export default function DeliverersManagement({ onAddGoldPoints }: DeliverersManagementProps) {
+export default function DeliverersManagement({ onAddGoldPoints, onAddCommonPoints }: DeliverersManagementProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showManualForm, setShowManualForm] = useState(false);
@@ -113,10 +114,16 @@ export default function DeliverersManagement({ onAddGoldPoints }: DeliverersMana
           <h2 className="text-xl font-semibold text-foreground">Gerenciar Entregadores</h2>
           <p className="text-muted-foreground">Cadastre novos entregadores e gerencie pontos gold</p>
         </div>
-        <Button onClick={onAddGoldPoints} variant="secondary" data-testid="button-add-gold-points">
-          <i className="fas fa-star mr-2"></i>
-          Adicionar Pontos Gold
-        </Button>
+        <div className="space-x-2">
+          <Button onClick={onAddCommonPoints} variant="outline" data-testid="button-add-common-points">
+            <i className="fas fa-coins mr-2"></i>
+            Adicionar Pontos Comuns
+          </Button>
+          <Button onClick={onAddGoldPoints} variant="secondary" data-testid="button-add-gold-points">
+            <i className="fas fa-star mr-2"></i>
+            Adicionar Pontos Gold
+          </Button>
+        </div>
       </div>
 
       {/* Upload Section */}

@@ -6,11 +6,13 @@ import PointsUpload from "@/components/admin/points-upload";
 import ProductsManagement from "@/components/admin/products-management";
 import TransactionHistory from "@/components/admin/transaction-history";
 import AddGoldPointsModal from "@/components/modals/add-gold-points-modal";
+import AddCommonPointsModal from "@/components/modals/add-common-points-modal";
 import AddProductModal from "@/components/modals/add-product-modal";
 
 export default function AdminDashboard() {
   const [activeSection, setActiveSection] = useState("dashboard");
   const [showGoldPointsModal, setShowGoldPointsModal] = useState(false);
+  const [showCommonPointsModal, setShowCommonPointsModal] = useState(false);
   const [showProductModal, setShowProductModal] = useState(false);
 
   const sectionTitles = {
@@ -26,7 +28,10 @@ export default function AdminDashboard() {
       case "dashboard":
         return <DashboardStats />;
       case "entregadores":
-        return <DeliverersManagement onAddGoldPoints={() => setShowGoldPointsModal(true)} />;
+        return <DeliverersManagement 
+          onAddGoldPoints={() => setShowGoldPointsModal(true)} 
+          onAddCommonPoints={() => setShowCommonPointsModal(true)}
+        />;
       case "pontos":
         return <PointsUpload />;
       case "produtos":
@@ -74,6 +79,10 @@ export default function AdminDashboard() {
       <AddGoldPointsModal 
         isOpen={showGoldPointsModal} 
         onClose={() => setShowGoldPointsModal(false)} 
+      />
+      <AddCommonPointsModal 
+        isOpen={showCommonPointsModal} 
+        onClose={() => setShowCommonPointsModal(false)} 
       />
       <AddProductModal 
         isOpen={showProductModal} 

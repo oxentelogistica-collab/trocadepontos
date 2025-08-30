@@ -205,6 +205,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/deliverers/:id/common-points", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { points } = req.body;
+
+      const deliverer = await storage.getDelivererById(id);
+      if (!deliverer) {
+        res.status(404).json({ message: "Entregador não encontrado" });
+        return;
+      }
+
+      const updatedDeliverer = await storage.updateDelivererPoints(
+        id,
+        deliverer.commonPoints + points,
+        deliverer.goldPoints
+      );
+
+      res.json(updatedDeliverer);
+    } catch (error) {
+      res.status(500).json({ message: "Erro ao adicionar pontos comuns" });
+    }
+  });
+
   // Points upload
   app.post("/api/points/upload", upload.single("file"), async (req, res) => {
     try {
