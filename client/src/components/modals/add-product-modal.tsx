@@ -21,6 +21,7 @@ export default function AddProductModal({ isOpen, onClose }: AddProductModalProp
     imageUrl: "",
     commonPointsCost: "",
     goldPointsCost: "",
+    quantity: "",
     category: "Eletrônicos",
   });
 
@@ -55,11 +56,12 @@ export default function AddProductModal({ isOpen, onClose }: AddProductModalProp
     
     const commonPoints = parseInt(formData.commonPointsCost);
     const goldPoints = parseInt(formData.goldPointsCost);
+    const quantity = parseInt(formData.quantity);
 
-    if (isNaN(commonPoints) || isNaN(goldPoints) || commonPoints <= 0 || goldPoints <= 0) {
+    if (isNaN(commonPoints) || isNaN(goldPoints) || isNaN(quantity) || commonPoints <= 0 || goldPoints <= 0 || quantity <= 0) {
       toast({
         title: "Valores inválidos",
-        description: "Digite valores válidos para os pontos",
+        description: "Digite valores válidos para pontos e quantidade",
         variant: "destructive",
       });
       return;
@@ -71,6 +73,7 @@ export default function AddProductModal({ isOpen, onClose }: AddProductModalProp
       imageUrl: formData.imageUrl || null,
       commonPointsCost: commonPoints,
       goldPointsCost: goldPoints,
+      quantity: quantity,
       isActive: true,
     });
   };
@@ -82,6 +85,7 @@ export default function AddProductModal({ isOpen, onClose }: AddProductModalProp
       imageUrl: "",
       commonPointsCost: "",
       goldPointsCost: "",
+      quantity: "",
       category: "Eletrônicos",
     });
     onClose();
@@ -188,6 +192,23 @@ export default function AddProductModal({ isOpen, onClose }: AddProductModalProp
           </div>
           
           <div>
+            <Label htmlFor="quantity" className="text-sm font-medium">
+              Quantidade Disponível
+            </Label>
+            <Input
+              id="quantity"
+              type="number"
+              value={formData.quantity}
+              onChange={(e) => handleInputChange("quantity", e.target.value)}
+              placeholder="Ex: 100"
+              className="mt-2"
+              min="1"
+              data-testid="input-quantity"
+              required
+            />
+          </div>
+          
+          <div>
             <Label htmlFor="imageUrl" className="text-sm font-medium">
               URL da Imagem (opcional)
             </Label>
@@ -215,7 +236,7 @@ export default function AddProductModal({ isOpen, onClose }: AddProductModalProp
             <Button 
               type="submit" 
               className="flex-1"
-              disabled={createProductMutation.isPending || !formData.name || !formData.commonPointsCost || !formData.goldPointsCost}
+              disabled={createProductMutation.isPending || !formData.name || !formData.commonPointsCost || !formData.goldPointsCost || !formData.quantity}
               data-testid="button-create-product"
             >
               {createProductMutation.isPending ? "Criando..." : "Criar Produto"}

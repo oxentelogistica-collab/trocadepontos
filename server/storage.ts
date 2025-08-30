@@ -122,7 +122,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getActiveProducts(): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.isActive, true)).orderBy(desc(products.createdAt));
+    return await db.select().from(products).where(and(eq(products.isActive, true), sql`quantity > 0`)).orderBy(desc(products.createdAt));
   }
 
   async getProductById(id: string): Promise<Product | undefined> {

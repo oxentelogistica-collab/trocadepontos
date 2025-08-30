@@ -426,6 +426,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
+      // Check if product has quantity available
+      if (product.quantity <= 0) {
+        res.status(400).json({ message: "Produto sem estoque disponível" });
+        return;
+      }
+
       // Create transaction
       const transaction = await storage.createTransaction({
         delivererId,
@@ -449,6 +455,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           deliverer.goldPoints
         );
       }
+
+      // Update product quantity
+      await storage.updateProduct(productId, {
+        quantity: product.quantity - 1,
+      });
 
       res.json({ success: true, transaction });
     } catch (error) {

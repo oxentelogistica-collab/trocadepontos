@@ -27,6 +27,7 @@ export const products = pgTable("products", {
   imageUrl: text("image_url"),
   commonPointsCost: integer("common_points_cost").notNull(),
   goldPointsCost: integer("gold_points_cost").notNull(),
+  quantity: integer("quantity").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -90,6 +91,7 @@ export const insertProductSchema = createInsertSchema(products).pick({
   imageUrl: true,
   commonPointsCost: true,
   goldPointsCost: true,
+  quantity: true,
   isActive: true,
 });
 
