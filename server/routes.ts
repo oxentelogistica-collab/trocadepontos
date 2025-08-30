@@ -2,10 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import multer from "multer";
-import * as XLSX from "xlsx";
 import bcrypt from "bcrypt";
 import { insertDelivererSchema, insertProductSchema, insertTransactionSchema } from "@shared/schema";
 import { z } from "zod";
+import * as XLSX from "xlsx";
+import { readFileSync } from "fs";
 
 const upload = multer({ dest: "uploads/" });
 
@@ -73,14 +74,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/deliverers/upload", upload.single("file"), async (req, res) => {
     try {
+      console.log("Upload request received", req.file);
+      
       if (!req.file) {
         res.status(400).json({ message: "Nenhum arquivo enviado" });
         return;
       }
 
-      const workbook = XLSX.readFile(req.file.path);
+      console.log("File info:", req.file.path, req.file.originalname);
+
+      console.log("Using XLSX to read file:", req.file.path);
+      // Use readFileSync + XLSX.read for ES modules compatibility
+      const fileBuffer = readFileSync(req.file.path);
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const data = XLSX.utils.sheet_to_json(worksheet);
+      
+      console.log("Parsed data:", data);
 
       let processedCount = 0;
       let errorCount = 0;
@@ -136,8 +146,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         errorCount,
         errors,
       });
-    } catch (error) {
-      res.status(500).json({ message: "Erro ao processar arquivo" });
+    } catch (error: any) {
+      console.error("Deliverers upload error:", error);
+      res.status(500).json({ message: "Erro ao processar arquivo", error: error.message });
     }
   });
 
@@ -172,7 +183,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
 
-      const workbook = XLSX.readFile(req.file.path);
+      console.log("Using XLSX to read points file:", req.file.path);
+      // Use readFileSync + XLSX.read for ES modules compatibility
+      const fileBuffer = readFileSync(req.file.path);
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const data = XLSX.utils.sheet_to_json(worksheet);
 

@@ -105,7 +105,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateDelivererPoints(id: string, commonPoints?: number, goldPoints?: number): Promise<Deliverer> {
-    const updates: Partial<InsertDeliverer> = { updatedAt: new Date() };
+    const updates: any = { updatedAt: new Date() };
     if (commonPoints !== undefined) updates.commonPoints = commonPoints;
     if (goldPoints !== undefined) updates.goldPoints = goldPoints;
 

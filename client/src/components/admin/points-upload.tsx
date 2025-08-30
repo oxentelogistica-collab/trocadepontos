@@ -15,7 +15,7 @@ export default function PointsUpload() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: uploadHistory = [] } = useQuery({
+  const { data: uploadHistory = [] } = useQuery<UploadHistory[]>({
     queryKey: ["/api/upload-history"],
   });
 

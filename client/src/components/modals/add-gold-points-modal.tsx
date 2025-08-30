@@ -19,7 +19,7 @@ export default function AddGoldPointsModal({ isOpen, onClose }: AddGoldPointsMod
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: deliverers = [] } = useQuery({
+  const { data: deliverers = [] } = useQuery<Deliverer[]>({
     queryKey: ["/api/deliverers"],
   });
 

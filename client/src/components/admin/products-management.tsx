@@ -12,7 +12,7 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: products = [], isLoading } = useQuery({
+  const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
 

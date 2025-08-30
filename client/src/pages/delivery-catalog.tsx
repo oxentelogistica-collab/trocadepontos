@@ -12,7 +12,7 @@ export default function DeliveryCatalog() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [loggedInDeliverer, setLoggedInDeliverer] = useState<any>(null);
 
-  const { data: products = [], isLoading } = useQuery({
+  const { data: products = [], isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products/active"],
   });
 

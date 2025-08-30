@@ -2,11 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function DashboardStats() {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading } = useQuery<{
+    totalDeliverers: number;
+    totalProducts: number;
+    totalTransactions: number;
+    totalPointsDistributed: number;
+  }>({
     queryKey: ["/api/statistics"],
   });
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [] } = useQuery<any[]>({
     queryKey: ["/api/transactions"],
   });
 

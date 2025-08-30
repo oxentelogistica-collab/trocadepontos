@@ -17,7 +17,7 @@ export default function DeliverersManagement({ onAddGoldPoints }: DeliverersMana
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: deliverers = [], isLoading } = useQuery({
+  const { data: deliverers = [], isLoading } = useQuery<Deliverer[]>({
     queryKey: ["/api/deliverers"],
   });
 
