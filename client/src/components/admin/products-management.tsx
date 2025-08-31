@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { Edit, Trash2, Plus, Image } from "lucide-react";
 import EditProductModal from "@/components/modals/edit-product-modal";
 import type { Product } from "@shared/schema";
 
@@ -63,7 +64,7 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
           <p className="text-muted-foreground">Cadastre e edite produtos disponíveis para troca</p>
         </div>
         <Button onClick={onAddProduct} data-testid="button-add-product">
-          <i className="fas fa-plus mr-2"></i>
+          <Plus className="mr-2 h-4 w-4" />
           Novo Produto
         </Button>
       </div>
@@ -119,7 +120,7 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
                 />
               ) : (
                 <div className="w-full h-48 bg-muted flex items-center justify-center">
-                  <i className="fas fa-image text-4xl text-muted-foreground"></i>
+                  <Image className="h-16 w-16 text-muted-foreground" />
                 </div>
               )}
               <CardContent className="p-4">
@@ -163,23 +164,23 @@ export default function ProductsManagement({ onAddProduct }: ProductsManagementP
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-primary hover:bg-primary/10"
+                      className="text-blue-600 hover:bg-blue-50"
                       title="Editar"
                       onClick={() => handleEdit(product)}
                       data-testid={`button-edit-${product.id}`}
                     >
-                      <i className="fas fa-edit"></i>
+                      <Edit className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="text-destructive hover:bg-destructive/10"
+                      className="text-red-600 hover:bg-red-50"
                       title="Excluir"
                       onClick={() => handleDelete(product.id)}
                       disabled={deleteMutation.isPending}
                       data-testid={`button-delete-${product.id}`}
                     >
-                      <i className="fas fa-trash"></i>
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
