@@ -311,14 +311,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             continue;
           }
 
-          console.log(`Found deliverer: ${deliverer.name}, adding ${points} points`);
+          console.log(`Found deliverer: ${deliverer.name}, adding ${points} points (current: ${deliverer.commonPoints})`);
           
-          await storage.updateDelivererPoints(
+          const updatedDeliverer = await storage.updateDelivererPoints(
             deliverer.id,
             deliverer.commonPoints + points,
             deliverer.goldPoints
           );
 
+          console.log(`Updated ${deliverer.name}: ${deliverer.commonPoints} -> ${updatedDeliverer.commonPoints}`);
           processedCount++;
         } catch (error) {
           errorCount++;
