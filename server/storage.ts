@@ -77,7 +77,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getDelivererByName(name: string): Promise<Deliverer | undefined> {
-    const [deliverer] = await db.select().from(deliverers).where(eq(deliverers.name, name));
+    // Try exact match first
+    let [deliverer] = await db.select().from(deliverers).where(eq(deliverers.name, name));
+    
+    if (!deliverer) {
+      // Try normalized comparison - remove extra spaces and convert to uppercase
+      const normalizedSearchName = name.trim().toUpperCase().replace(/\s+/g, ' ');
+      
+      // Get all deliverers and find by normalized name
+      const allDeliverers = await db.select().from(deliverers);
+      deliverer = allDeliverers.find(d => 
+        d.name.trim().toUpperCase().replace(/\s+/g, ' ') === normalizedSearchName
+      ) || undefined;
+    }
+    
     return deliverer || undefined;
   }
 
