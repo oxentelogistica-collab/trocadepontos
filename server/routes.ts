@@ -294,9 +294,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const row of data as any[]) {
         try {
           const name = row.Nome || row.name || row.NOME;
-          const points = parseInt(row.Pontos || row.points || row.PONTOS || "0");
+          
+          // Try multiple possible column names for points
+          const rawPoints = row.Pontos || row.pontos || row.PONTOS || 
+                           row.points || row.Points || row.POINTS ||
+                           row.Pontua || row.pontua || row.PONTUA ||
+                           row.Valor || row.valor || row.VALOR ||
+                           row.Score || row.score || row.SCORE;
+          
+          const points = parseInt(rawPoints || "0");
 
-          console.log(`Processing row: Nome="${name}", Pontos="${points}"`);
+          console.log(`Processing row: Nome="${name}", RawPoints="${rawPoints}", ParsedPoints="${points}"`);
 
           if (!name || isNaN(points)) {
             errorCount++;
