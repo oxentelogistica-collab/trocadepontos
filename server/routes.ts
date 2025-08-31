@@ -288,6 +288,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const errors: string[] = [];
 
       console.log("Processing", data.length, "rows from points file");
+      console.log("First row columns:", Object.keys(data[0] || {}));
+      console.log("Sample first 3 rows:", data.slice(0, 3));
       
       for (const row of data as any[]) {
         try {
