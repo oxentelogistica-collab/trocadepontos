@@ -287,10 +287,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let errorCount = 0;
       const errors: string[] = [];
 
+      console.log("Processing", data.length, "rows from points file");
+      
       for (const row of data as any[]) {
         try {
-          const name = row.Nome || row.name;
-          const points = parseInt(row.Pontos || row.points || "0");
+          const name = row.Nome || row.name || row.NOME;
+          const points = parseInt(row.Pontos || row.points || row.PONTOS || "0");
+
+          console.log(`Processing row: Nome="${name}", Pontos="${points}"`);
 
           if (!name || isNaN(points)) {
             errorCount++;
@@ -302,10 +306,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (!deliverer) {
             errorCount++;
-            errors.push(`Entregador não encontrado: ${name}`);
+            errors.push(`Entregador não encontrado: "${name}"`);
+            console.log(`Deliverer not found: "${name}"`);
             continue;
           }
 
+          console.log(`Found deliverer: ${deliverer.name}, adding ${points} points`);
+          
           await storage.updateDelivererPoints(
             deliverer.id,
             deliverer.commonPoints + points,
@@ -316,6 +323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (error) {
           errorCount++;
           errors.push(`Erro ao processar: ${error}`);
+          console.error("Error processing row:", error);
         }
       }
 
